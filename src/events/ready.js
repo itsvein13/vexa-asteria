@@ -89,10 +89,10 @@ export default {
         async function updatePresence() {
 
             const activities = [
-                { name: "jgn baper sama gua, gua bot", type: ActivityType.Playing },
+                { name: "don't catch feelings, I'm a bot", type: ActivityType.Playing },
                 { name: "doomscrolling", type: ActivityType.Playing },
-                { name: "jgn ribet, ntr gua ban", type: ActivityType.Playing },
-                { name: "sorry ya lagi day1 soalnya", type: ActivityType.Playing }
+                { name: "don't make it weird, I'll ban you", type: ActivityType.Playing },
+                { name: "sorry, still on day one", type: ActivityType.Playing }
             ];
 
             const current = activities[index];
