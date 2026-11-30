@@ -1,7 +1,8 @@
-// Kuota per user, dibedakan per channel:
-// - #vexa-ai  → 5 pesan per 24 jam
-// - lainnya   → 2 pesan per 24 jam
-// Owner dan role VIP bebas.
+// Kuota AI per user, dihitung GLOBAL (satu bucket buat semua channel).
+// - Total maksimal 10 pesan per 24 jam, di channel mana pun.
+// - Dari 10 itu, maksimal 5 boleh di #vexa-ai.
+// Jadi pindah channel nggak bisa nambah kuota.
+// Owner dan VIP bebas.
 
 import { AI_CONFIG } from "../config/ai.config.js";
 
@@ -29,14 +30,21 @@ function hasVipRole(userId, member) {
 
 }
 
-function limitFor(channelId) {
-    return isVexaAiChannel(channelId)
-        ? AI_CONFIG.limits.vexaAiChannelLimit
-        : AI_CONFIG.limits.otherChannelLimit;
+/** Ambil hit dalam window, buang yang kedaluwarsa. */
+function getHits(key, now) {
+
+    const window = AI_CONFIG.limits.windowMs;
+    const hits = (buckets.get(key) ?? []).filter(h => now - h.ts < window);
+
+    buckets.set(key, hits);
+
+    return hits;
+
 }
 
 /**
- * Cek + catat kuota user di channel tertentu.
+ * Cek + catat kuota user. Satu bucket global per user.
+ * Pagu total = otherChannelLimit, pagu #vexa-ai = vexaAiChannelLimit.
  * @returns {{ allowed: boolean, retryAfterMs: number, remaining: number }}
  */
 export function checkAiQuota(userId, channelId, member = null) {
@@ -51,66 +59,75 @@ export function checkAiQuota(userId, channelId, member = null) {
         return { allowed: true, retryAfterMs: 0, remaining: Number.MAX_SAFE_INTEGER };
     }
 
-    const max = limitFor(channelId);
-    const window = AI_CONFIG.limits.windowMs;
     const now = Date.now();
-    const bucketKey = `${key}:${String(channelId ?? "dm")}`;
+    const hits = getHits(key, now);
 
-    const hits = (buckets.get(bucketKey) ?? []).filter(ts => now - ts < window);
+    const totalMax = AI_CONFIG.limits.otherChannelLimit;
+    const vexaMax = AI_CONFIG.limits.vexaAiChannelLimit;
+    const vexa = isVexaAiChannel(channelId);
+    const vexaUsed = hits.filter(h => h.vexa).length;
 
-    if (hits.length >= max) {
-        buckets.set(bucketKey, hits);
+    const fullTotal = hits.length >= totalMax;
+    const fullVexa = vexa && vexaUsed >= vexaMax;
+
+    if (fullTotal || fullVexa) {
+
+        const blocker = fullVexa
+            ? hits.find(h => h.vexa)?.ts
+            : hits[0]?.ts;
+
         return {
             allowed: false,
-            retryAfterMs: Math.max(window - (now - hits[0]), 0),
+            retryAfterMs: Math.max(AI_CONFIG.limits.windowMs - (now - blocker), 0),
             remaining: 0
         };
     }
 
-    hits.push(now);
-    buckets.set(bucketKey, hits);
+    hits.push({ ts: now, vexa });
 
-    return { allowed: true, retryAfterMs: 0, remaining: max - hits.length };
+    return {
+        allowed: true,
+        retryAfterMs: 0,
+        remaining: Math.max(totalMax - hits.length, 0)
+    };
 }
 
 /** Reset manual (testing). */
 export function resetAiQuota(userId) {
     if (userId === undefined) buckets.clear();
-    else {
-        const prefix = `${String(userId)}:`;
-        for (const key of buckets.keys()) {
-            if (key.startsWith(prefix)) buckets.delete(key);
-        }
-    }
+    else buckets.delete(String(userId));
 }
 
 /**
- * Sisa kuota user di sebuah channel (tanpa mencatat hit baru).
- * @returns {{ remaining: number, limit: number, used: number }}
+ * Sisa kuota user di channel tertentu (tanpa mencatat hit baru).
+ * @returns {{ remaining: number, limit: number, used: number, totalUsed: number }}
  */
 export function getAiQuota(userId, channelId, member = null) {
 
     const key = String(userId);
 
     if (key === String(AI_CONFIG.limits.ownerUserId)) {
-        return { remaining: Number.MAX_SAFE_INTEGER, limit: Number.MAX_SAFE_INTEGER, used: 0, owner: true };
+        return { remaining: Number.MAX_SAFE_INTEGER, limit: Number.MAX_SAFE_INTEGER, used: 0, totalUsed: 0, owner: true };
     }
 
     if (hasVipRole(key, member)) {
-        return { remaining: Number.MAX_SAFE_INTEGER, limit: Number.MAX_SAFE_INTEGER, used: 0, owner: false, vip: true };
+        return { remaining: Number.MAX_SAFE_INTEGER, limit: Number.MAX_SAFE_INTEGER, used: 0, totalUsed: 0, owner: false, vip: true };
     }
 
-    const max = limitFor(channelId);
-    const window = AI_CONFIG.limits.windowMs;
-    const now = Date.now();
-    const bucketKey = `${key}:${String(channelId ?? "dm")}`;
+    const hits = getHits(key, Date.now());
 
-    const hits = (buckets.get(bucketKey) ?? []).filter(ts => now - ts < window);
+    const totalMax = AI_CONFIG.limits.otherChannelLimit;
+    const vexaMax = AI_CONFIG.limits.vexaAiChannelLimit;
+    const vexa = isVexaAiChannel(channelId);
+    const vexaUsed = hits.filter(h => h.vexa).length;
+    const totalRemaining = Math.max(totalMax - hits.length, 0);
+    const vexaRemaining = Math.max(vexaMax - vexaUsed, 0);
 
     return {
-        remaining: Math.max(max - hits.length, 0),
-        limit: max,
-        used: hits.length,
+        remaining: vexa ? Math.min(totalRemaining, vexaRemaining) : totalRemaining,
+        limit: vexa ? vexaMax : totalMax,
+        used: vexa ? vexaUsed : hits.length,
+        totalUsed: hits.length,
         owner: false
     };
 }

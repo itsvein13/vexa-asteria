@@ -32,10 +32,11 @@ export const AI_CONFIG = {
     limits: {
         // Batas jendela (dipakai buat hitung jam reset di pesan limit).
         windowMs: DAY,
-        // Kuota per user: 5 di #vexa-ai, 2 di channel lain.
-        // Dihitung dari limit free tier Gemini (~500 request/hari).
+        // Kuota per user (GLOBAL, satu bucket buat semua channel):
+        // 5 pesan di #vexa-ai, 10 pesan di channel lain.
+        // Pindah channel nggak nambah kuota.
         vexaAiChannelLimit: 5,
-        otherChannelLimit: 2,
+        otherChannelLimit: 10,
         // Owner bebas dari semua limit di atas.
         ownerUserId: process.env.VEXA_OWNER_ID || "429791056083550208",
         // Role yang dianggap owner (nurut perintah, tapi tetap dibatasi
