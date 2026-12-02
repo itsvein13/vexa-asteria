@@ -5,7 +5,7 @@ import {
     MessageFlags
 } from "discord.js";
 
-import { EMBED_COLOR, EMBED_FOOTER } from "../../config/constants.js";
+import { EMBED_COLOR, EMBED_FOOTER, LEVEL_UP_CHANNEL_ID } from "../../config/constants.js";
 import { getSetupRunAt } from "../../database/setupLog.js";
 import { getTicketConfig } from "../../database/tickets.js";
 import { getSuggestionChannel } from "../../database/suggestions.js";
@@ -17,6 +17,7 @@ import { getServiceCatalogConfig } from "../../database/serviceCatalogConfig.js"
 import { getClockChannel } from "../../utils/clockChannel.js";
 import { getLevelRoles } from "../../database/levelRoles.js";
 import { getMilestones } from "../../database/referralRewards.js";
+import { getLevelUpChannel } from "../../database/levelUpConfig.js";
 
 function line(done, label, command) {
     return `${done ? "✅" : "❌"} **${label}** — \`/${command}\``;
@@ -56,6 +57,8 @@ export default {
         const extras = [
             line(Boolean(getClockChannel(guildId)), "Lofi Radio", "lofi-setup"),
             line(getLevelRoles(guildId).length > 0, "Level Roles", "level-roles-setup"),
+            // Selalu ada channel default (LEVEL_UP_CHANNEL_ID), /levelup-setup cuma buat ganti.
+            line(Boolean(getLevelUpChannel(guildId) ?? LEVEL_UP_CHANNEL_ID), "Level-Up Channel", "levelup-setup"),
             line(getMilestones(guildId).length > 0, "Referral Rewards", "referral-rewards-setup")
         ];
 

@@ -9,7 +9,8 @@ import { addXP } from "../../database/levels.js";
 import { addShards } from "../../database/economy.js";
 import { dailyShards, levelUpShards } from "../../config/economyRules.js";
 import { syncRoleRewards } from "../../utils/roleRewards.js";
-import { EMBED_COLOR, EMBED_FOOTER } from "../../config/constants.js";
+import { announceLevelUp } from "../../utils/levelUp.js";
+import { EMBED_COLOR, EMBED_FOOTER, DAILY_CHANNEL_ID } from "../../config/constants.js";
 import COLORS from "../../config/colors.js";
 
 export default {
@@ -19,6 +20,21 @@ export default {
         .setDescription("Claim your daily XP & Shards. Resets at midnight WIB."),
 
     async execute(interaction) {
+
+        // Klaim cuma boleh di channel daily — dicek sebelum apa pun dicatat.
+        if (interaction.channelId !== DAILY_CHANNEL_ID) {
+
+            const embed = new EmbedBuilder()
+                .setColor(COLORS.danger)
+                .setDescription(`🚫 \`/daily\` cuma bisa diklaim di <#${DAILY_CHANNEL_ID}>. Ke sana dulu ya!`)
+                .setFooter(EMBED_FOOTER);
+
+            return interaction.reply({
+                embeds: [embed],
+                flags: MessageFlags.Ephemeral
+            });
+
+        }
 
         const result = claimDaily(interaction.user.id, interaction.guild.id);
 
@@ -62,21 +78,19 @@ export default {
             `Reset berikutnya ${resetStamp}.`
         ];
 
+        let levelUp = null;
+
         if (xp.leveledUp) {
 
             const bonus = levelUpShards(xp.level);
             balance = addShards(interaction.user.id, interaction.guild.id, bonus);
-
-            lines.push("", `🎉 Kamu naik ke **Level ${xp.level}**! (+${bonus} 💎)`);
 
             // Cek role reward di jalur XP daily juga
             const reward = interaction.member
                 ? await syncRoleRewards(interaction.member, xp.level)
                 : null;
 
-            if (reward) {
-                lines.push(`🏅 Kamu mendapat role <@&${reward.roleId}>!`);
-            }
+            levelUp = { level: xp.level, bonus, reward };
 
         }
 
@@ -87,6 +101,15 @@ export default {
             .setFooter({ text: `Saldo: ${balance.toLocaleString()} Shards • ${EMBED_FOOTER.text}` });
 
         await interaction.reply({ embeds: [embed] });
+
+        // Naik level dari /daily diumumin di channel level-up aja.
+        if (levelUp) {
+            await announceLevelUp({
+                guild: interaction.guild,
+                user: interaction.user,
+                ...levelUp
+            });
+        }
 
     }
 

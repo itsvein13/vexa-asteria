@@ -1,10 +1,9 @@
-import { EmbedBuilder } from "discord.js";
 import { addMessageXP } from "../database/levels.js";
 import { addShards } from "../database/economy.js";
 import { levelUpShards } from "../config/economyRules.js";
-import { EMBED_COLOR, EMBED_FOOTER } from "../config/constants.js";
 import safeSend from "../utils/safeSend.js";
 import { syncRoleRewards } from "../utils/roleRewards.js";
+import { announceLevelUp } from "../utils/levelUp.js";
 import { checkCrossPostSpam } from "../utils/antiSpam.js";
 import { handleCrossPostSpam } from "../utils/spamAction.js";
 import { AI_CONFIG } from "../config/ai.config.js";
@@ -84,22 +83,14 @@ export default {
                 ? await syncRoleRewards(message.member, result.level)
                 : null;
 
-            const lines = [
-                `🎉 ${message.author} naik ke **Level ${result.level}**! (+${bonus} 💎)`
-            ];
-
-            if (reward) {
-                lines.push(`🏅 Kamu mendapat role <@&${reward.roleId}>!`);
-            }
-
-            const embed = new EmbedBuilder()
-                .setColor(EMBED_COLOR)
-                .setDescription(lines.join("\n"))
-                .setFooter(EMBED_FOOTER);
-
-            // safeSend: cek permission + try/catch — channel tanpa izin
-            // ga bakal bikin unhandled rejection.
-            await safeSend(message.channel, { embeds: [embed] });
+            // Cuma diumumin di channel level-up, bukan di channel chat-nya.
+            await announceLevelUp({
+                guild: message.guild,
+                user: message.author,
+                level: result.level,
+                bonus,
+                reward
+            });
 
         }
 

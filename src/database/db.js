@@ -237,6 +237,11 @@ db.exec(`
         channel_id TEXT NOT NULL,
         message_id TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS levelup_config (
+        guild_id TEXT PRIMARY KEY,
+        channel_id TEXT NOT NULL
+    );
 `);
 
 // Migrasi kolom: instalasi lama sudah punya tabel `tickets` dari sebelum

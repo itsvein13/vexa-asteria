@@ -22,7 +22,7 @@ const CONTENT = {
             {
                 title: "📈 Progression",
                 lines: [
-                    "`/profile` — kartu profil kamu (animated; `static:true` untuk cepat)",
+                    "`/profile` — kartu profil kamu",
                     "`/level` — level, XP, dan rank kamu",
                     "`/leaderboard` — top member (kartu podium; `page` / `list:true` untuk daftar)",
                     "`/daily` — klaim XP & Shards harian, jaga streak-mu! (reset 00:00 WIB)"
@@ -93,6 +93,7 @@ const CONTENT = {
                 "`/creator-review-setup` — channel review aplikasi content creator",
                 "`/lofi-setup` — voice channel jam Lofi Radio (WIB)",
                 "`/level-roles-setup` `/level-role-add` `/level-role-remove` `/level-roles` — role reward per level",
+                "`/levelup-setup` — channel khusus pengumuman naik level",
                 "`/referral-rewards-setup` `/referral-milestone-add` `/referral-milestone-remove` — milestone Shards untuk inviter",
                 "`/service-price-set` `/service-price-remove` — atur harga jasa yang tampil di `/services`",
                 "`/ai-announce` — kirim announcement integrasi AI Vexa ke channel announcement",
@@ -122,7 +123,7 @@ const CONTENT = {
             {
                 title: "📈 Progression",
                 lines: [
-                    "`/profile` — your profile card (animated; `static:true` for speed)",
+                    "`/profile` — your profile card",
                     "`/level` — your level, XP, and rank",
                     "`/leaderboard` — top members (podium card; `page` / `list:true` for text)",
                     "`/daily` — claim daily XP & Shards, keep your streak! (resets 00:00 WIB)"
@@ -193,6 +194,7 @@ const CONTENT = {
                 "`/creator-review-setup` — content creator application review channel",
                 "`/lofi-setup` — Lofi Radio voice channel clock (WIB)",
                 "`/level-roles-setup` `/level-role-add` `/level-role-remove` `/level-roles` — per-level role rewards",
+                "`/levelup-setup` — dedicated channel for level-up announcements",
                 "`/referral-rewards-setup` `/referral-milestone-add` `/referral-milestone-remove` — Shards milestones for inviters",
                 "`/service-price-set` `/service-price-remove` — manage the prices shown in `/services`",
                 "`/ai-announce` — post the Vexa AI integration announcement to an announcement channel",
