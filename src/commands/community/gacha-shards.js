@@ -4,9 +4,16 @@ import { EMBED_COLOR, EMBED_FOOTER } from "../../config/constants.js";
 import COLORS from "../../config/colors.js";
 import safeSend from "../../utils/safeSend.js";
 
-// Peluang jackpot (1 banding sekian). Sengaja kecil.
+// Semua hadiah dihitung dari harga tarikan, biar harga kecil nggak
+// bisa dipakai nyetak Shards. Rata-rata balik ~89% dari harga
+// (0.98 × 0.70 + 0.02 × 10), jadi gacha ini nyedot Shards, bukan nyetak.
+const DEFAULT_PRICE = 500;
+const MIN_PRICE = 100;
+const MAX_PRICE = 10000;
 const JACKPOT_CHANCE = 0.02;
-const MAX_JACKPOT = 50000;
+const JACKPOT_MULTIPLIER = 10;   // harga 500 → jackpot 5.000
+const NORMAL_MIN_MULTIPLIER = 0.1;
+const NORMAL_MAX_MULTIPLIER = 1.3;
 
 /** Kalimat buat yang dapet biasa. */
 const NORMAL_LINES = [
@@ -28,10 +35,16 @@ function pick(list) {
     return list[Math.floor(Math.random() * list.length)];
 }
 
-function roll(rng = Math.random) {
-    return rng() < JACKPOT_CHANCE
-        ? { jackpot: true, amount: MAX_JACKPOT }
-        : { jackpot: false, amount: 50 + Math.floor(rng() * 451) }; // 50-500
+function roll(price, rng = Math.random) {
+
+    if (rng() < JACKPOT_CHANCE) {
+        return { jackpot: true, amount: price * JACKPOT_MULTIPLIER };
+    }
+
+    const multiplier = NORMAL_MIN_MULTIPLIER + rng() * (NORMAL_MAX_MULTIPLIER - NORMAL_MIN_MULTIPLIER);
+
+    return { jackpot: false, amount: Math.round(price * multiplier) };
+
 }
 
 /**
@@ -45,14 +58,15 @@ export default {
         .addIntegerOption(option =>
             option
                 .setName("price")
-                .setDescription("Harga tarikan (default 500).")
+                .setDescription(`Harga tarikan, ${MIN_PRICE}–${MAX_PRICE} (default ${DEFAULT_PRICE}). Hadiah ikut harga.`)
                 .setRequired(false)
-                .setMinValue(1)
+                .setMinValue(MIN_PRICE)
+                .setMaxValue(MAX_PRICE)
         ),
 
     async execute(interaction) {
 
-        const price = interaction.options.getInteger("price") ?? 500;
+        const price = interaction.options.getInteger("price") ?? DEFAULT_PRICE;
 
         const paid = spendShards(interaction.user.id, interaction.guild.id, price);
 
@@ -64,7 +78,7 @@ export default {
             return interaction.reply({ embeds: [embed] });
         }
 
-        const result = roll();
+        const result = roll(price);
         const balance = addShards(interaction.user.id, interaction.guild.id, result.amount);
 
         const embed = new EmbedBuilder()
@@ -99,4 +113,4 @@ export default {
 
 };
 
-export { JACKPOT_CHANCE, MAX_JACKPOT, roll };
+export { JACKPOT_CHANCE, JACKPOT_MULTIPLIER, roll };
