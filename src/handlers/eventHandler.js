@@ -12,10 +12,20 @@ export default async function loadEvents(client) {
 
         const event = (await import(pathToFileURL(filePath))).default;
 
+        // Error di satu event cukup di-log. Tanpa ini, promise yang
+        // reject nggak ketangkep siapa-siapa dan Node matiin seluruh bot.
+        const run = async (...args) => {
+            try {
+                await event.execute(...args, client);
+            } catch (error) {
+                console.error(`❌ Error di event "${event.name}":`, error);
+            }
+        };
+
         if (event.once) {
-            client.once(event.name, (...args) => event.execute(...args, client));
+            client.once(event.name, run);
         } else {
-            client.on(event.name, (...args) => event.execute(...args, client));
+            client.on(event.name, run);
         }
 
         console.log(`✅ Loaded event: ${event.name}`);
