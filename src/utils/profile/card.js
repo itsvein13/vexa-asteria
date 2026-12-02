@@ -8,6 +8,7 @@ import { loadIcon } from "./icons.js";
 import { getMainRoleName } from "../levelUp.js";
 import GAME_ICONS from "../../config/gameIcons.js";
 import THEMES from "../../config/themes.js";
+import { getProfileSpecial } from "../../config/profileSpecials.js";
 import LEVEL_UP_TIERS, { getLevelUpTier } from "../../config/levelUpTiers.js";
 import { getActiveTheme } from "../../database/profileSettings.js";
 import { getLevelData, getRank } from "../../database/levels.js";
@@ -52,6 +53,9 @@ export async function generateProfile(member) {
         icon: await loadIcon("games", GAME_ICONS[name])
     })));
 
+    // Owner/admin dapet card spesial, nimpa tier & tema.
+    const special = getProfileSpecial(member);
+
     const canvas = createCanvas(WIDTH, HEIGHT);
 
     drawProfileCard(canvas.getContext("2d"), {
@@ -71,7 +75,8 @@ export async function generateProfile(member) {
         discordSince: profile.discordSince,
         badges,
         games,
-        tier: resolveTier(levelData.level, getActiveTheme(member.id, guildId))
+        tier: special?.tier ?? resolveTier(levelData.level, getActiveTheme(member.id, guildId)),
+        special
     });
 
     return new AttachmentBuilder(canvas.toBuffer("image/png"), { name: "profile.png" });

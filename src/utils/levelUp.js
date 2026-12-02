@@ -7,7 +7,9 @@ import safeSend from "./safeSend.js";
 
 // Role utama, urut prioritas: yang pertama dipegang member yang ditampilin.
 const MAIN_ROLE_PRIORITY = [
+    ROLES.OWNER,
     ROLES.OVERLORD,
+    ROLES.ADMIN,
     ROLES.VTUBER,
     ROLES.STREAMER,
     ROLES.LADIES,

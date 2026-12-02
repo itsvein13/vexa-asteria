@@ -5,7 +5,7 @@ export const EMBED_FOOTER = {
 };
 
 // Semua pengumuman naik level cuma ke channel ini (bisa diganti lewat /levelup-setup).
-export const LEVEL_UP_CHANNEL_ID = "1577779384306106443";
+export const LEVEL_UP_CHANNEL_ID = "1577786138565812356";
 
 // /daily cuma bisa diklaim di channel ini.
 export const DAILY_CHANNEL_ID = "1524805953944555540";

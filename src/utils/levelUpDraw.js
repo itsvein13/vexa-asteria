@@ -73,7 +73,7 @@ export function drawPolaroid(ctx, avatar, username, tier, p = LAYOUT.polaroid) {
         ctx.shadowBlur = 16;
         ctx.shadowOffsetY = 6;
     }
-    ctx.fillStyle = paint(ctx, tier.colors, left, top, left + w, top + h);
+    ctx.fillStyle = paint(ctx, tier.frame ?? tier.colors, left, top, left + w, top + h);
     ctx.fillRect(left, top, w, h);
     ctx.restore();
 

@@ -297,13 +297,124 @@ function drawGames(ctx, games) {
 
 }
 
+/** Bingkai emas di pinggir card (owner). */
+function drawFoilBorder(ctx, tier) {
+
+    const gold = paint(ctx, tier.colors, 0, 0, WIDTH, HEIGHT);
+
+    ctx.save();
+    ctx.shadowColor = tier.glow;
+    ctx.shadowBlur = 20;
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(16, 16, WIDTH - 32, HEIGHT - 32);
+    ctx.restore();
+
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, WIDTH - 56, HEIGHT - 56);
+
+    // Belah ketupat kecil di tiap pojok.
+    for (const [x, y] of [[22, 22], [WIDTH - 22, 22], [22, HEIGHT - 22], [WIDTH - 22, HEIGHT - 22]]) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = gold;
+        ctx.fillRect(-9, -9, 18, 18);
+        ctx.strokeStyle = "rgba(31,29,26,0.6)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-9, -9, 18, 18);
+        ctx.restore();
+    }
+
+}
+
+/** Segel emas bermahkota, nempel di pojok kanan atas polaroid (owner). */
+function drawSeal(ctx, tier) {
+
+    const cx = 466;
+    const cy = 136;
+    const r = 60;
+
+    ctx.save();
+    ctx.shadowColor = tier.glow;
+    ctx.shadowBlur = 26;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = paint(ctx, tier.colors, cx - r, cy - r, cx + r, cy + r);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 9, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(58,42,5,0.75)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Mahkota.
+    ctx.save();
+    ctx.translate(cx, cy - 10);
+    ctx.beginPath();
+    ctx.moveTo(-28, 14);
+    ctx.lineTo(-28, -10);
+    ctx.lineTo(-14, 2);
+    ctx.lineTo(0, -18);
+    ctx.lineTo(14, 2);
+    ctx.lineTo(28, -10);
+    ctx.lineTo(28, 14);
+    ctx.closePath();
+    ctx.fillStyle = "#3A2A05";
+    ctx.fill();
+    for (const [x, y] of [[-28, -12], [0, -20], [28, -12]]) {
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.font = "bold 15px Poppins";
+    ctx.fillStyle = "#3A2A05";
+    drawSpaced(ctx, "OWNER", cx, cy + 34, 4, "center");
+
+}
+
+/** Cap tinta miring di pojok bawah foto polaroid (admin). */
+function drawStamp(ctx, { text, color }) {
+
+    ctx.save();
+    ctx.translate(372, 392);
+    ctx.rotate((-10 * Math.PI) / 180);
+    ctx.globalAlpha = 0.9;
+
+    ctx.font = "bold 34px Poppins";
+    const spacing = 6;
+    const textW = [...text].reduce((sum, c) => sum + ctx.measureText(c).width, 0) + spacing * (text.length - 1);
+    const w = textW + 44;
+    const h = 62;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12);
+
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    drawSpaced(ctx, text, 0, 2, spacing, "center");
+    ctx.textBaseline = "alphabetic";
+
+    ctx.restore();
+
+}
+
 /**
  * Gambar seluruh profile card. Gambar (background, avatar, icon) harus
  * udah dimuat; avatar/icon boleh null.
  *
  * @param data.badges [{ label, icon }]
  * @param data.games  [{ name, icon }]
- * @param data.tier   opsional, nimpa warna tier (tema dari shop)
+ * @param data.tier    opsional, nimpa warna tier (tema shop / card staff)
+ * @param data.special opsional, hiasan card staff (lihat config/profileSpecials.js)
  * @returns tier yang dipakai
  */
 export function drawProfileCard(ctx, data) {
@@ -311,14 +422,19 @@ export function drawProfileCard(ctx, data) {
     const {
         background, avatar, displayName, username, mainRole = null, vibe = null,
         level, currentXP, xpNeeded, rank, shards, streak, joinedAt, discordSince,
-        badges = [], games = []
+        badges = [], games = [], special = null
     } = data;
 
     const tier = data.tier ?? getLevelUpTier(level);
 
     ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
 
+    if (special?.foil) drawFoilBorder(ctx, tier);
+
     drawPolaroid(ctx, avatar, displayName, tier, LAYOUT.polaroid);
+
+    if (special?.seal) drawSeal(ctx, tier);
+    if (special?.stamp) drawStamp(ctx, special.stamp);
 
     const textWidth = COL_RIGHT - COL_X;
 
