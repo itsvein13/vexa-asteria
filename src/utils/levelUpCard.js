@@ -2,6 +2,7 @@ import { createCanvas, loadImage } from "canvas";
 import path from "path";
 import "./registerFonts.js";
 import { drawLevelUpCard, WIDTH, HEIGHT } from "./levelUpDraw.js";
+import { loadEmojis } from "./emojiImages.js";
 
 // Banner naik level: background dari Photoshop (src/assets/levelup),
 // gambarnya diurus levelUpDraw.js, warnanya di config/levelUpTiers.js.
@@ -31,7 +32,9 @@ export async function generateLevelUpCard({ avatarURL, username, level, bonus, r
         avatar = null;
     }
 
-    drawLevelUpCard(ctx, { background: cachedBackground, avatar, username, level, bonus, roleName, mainRole });
+    const emojis = await loadEmojis(username, mainRole, roleName);
+
+    drawLevelUpCard(ctx, { background: cachedBackground, avatar, username, level, bonus, roleName, mainRole, emojis });
 
     return canvas.toBuffer("image/png");
 

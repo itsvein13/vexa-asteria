@@ -6,6 +6,7 @@ import { getProfileData } from "./data.js";
 import { drawProfileCard, WIDTH, HEIGHT } from "./profileDraw.js";
 import { loadIcon } from "./icons.js";
 import { getMainRoleName } from "../levelUp.js";
+import { loadEmojis } from "../emojiImages.js";
 import GAME_ICONS from "../../config/gameIcons.js";
 import THEMES from "../../config/themes.js";
 import { getProfileSpecial } from "../../config/profileSpecials.js";
@@ -56,6 +57,9 @@ export async function generateProfile(member) {
     // Owner/admin dapet card spesial, nimpa tier & tema.
     const special = getProfileSpecial(member);
 
+    const mainRole = getMainRoleName(member) ?? profile.mainRole;
+    const emojis = await loadEmojis(profile.displayName, mainRole);
+
     const canvas = createCanvas(WIDTH, HEIGHT);
 
     drawProfileCard(canvas.getContext("2d"), {
@@ -63,7 +67,7 @@ export async function generateProfile(member) {
         avatar,
         displayName: profile.displayName,
         username: profile.username,
-        mainRole: getMainRoleName(member) ?? profile.mainRole,
+        mainRole,
         vibe: profile.vibe === "No vibe" ? null : profile.vibe,
         level: levelData.level,
         currentXP: levelData.currentXP,
@@ -76,7 +80,8 @@ export async function generateProfile(member) {
         badges,
         games,
         tier: special?.tier ?? resolveTier(levelData.level, getActiveTheme(member.id, guildId)),
-        special
+        special,
+        emojis
     });
 
     return new AttachmentBuilder(canvas.toBuffer("image/png"), { name: "profile.png" });

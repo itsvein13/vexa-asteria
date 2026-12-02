@@ -23,23 +23,116 @@ export const LAYOUT = {
 export function fitFont(ctx, text, weight, size, minSize, maxWidth) {
     let current = size;
     ctx.font = `${weight} ${current}px Poppins`;
-    while (current > minSize && ctx.measureText(text).width > maxWidth) {
+    while (current > minSize && measureRich(ctx, text) > maxWidth) {
         current -= 2;
         ctx.font = `${weight} ${current}px Poppins`;
     }
     return current;
 }
 
-/** Teks dengan jarak antar huruf (node-canvas belum dukung letterSpacing). */
-export function drawSpaced(ctx, text, x, y, spacing, align = "left") {
-    const chars = [...text];
-    const total = chars.reduce((sum, c) => sum + ctx.measureText(c).width, 0) + spacing * (chars.length - 1);
-    let cursor = align === "right" ? x - total : align === "center" ? x - total / 2 : x;
-    ctx.textAlign = "left";
-    for (const c of chars) {
-        ctx.fillText(c, cursor, y);
-        cursor += ctx.measureText(c).width + spacing;
+// ── Emoji ────────────────────────────────────────────────────────────
+// node-canvas nggak bisa gambar emoji warna, jadi tiap emoji digambar
+// pake gambar Twemoji (gaya emoji Discord, lisensi CC-BY 4.0,
+// github.com/jdecked/twemoji). Gambarnya di-load duluan lewat
+// utils/emojiImages.js, terus dikasih ke sini sebagai Map kode → gambar.
+
+const EMOJI_RE = /\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|️|‍\p{Extended_Pictographic}️?)*|⛧/gu;
+
+export const emojiUrl = code => `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/${code}.png`;
+
+/** Nama file Twemoji: kode hex, FE0F dibuang kalau bukan rangkaian ZWJ. */
+function emojiCode(emoji) {
+    const raw = emoji.includes("‍") ? emoji : emoji.replace(/️/g, "");
+    return [...raw].map(c => c.codePointAt(0).toString(16)).join("-");
+}
+
+/** ⛧ bukan emoji (nggak ada di Twemoji), jadi digambar manual: bintang terbalik. */
+function drawPentagram(ctx, x, y, size) {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    const r = size * 0.46;
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+        const a = Math.PI / 2 + (i * 4 * Math.PI) / 5;
+        ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
     }
+    ctx.closePath();
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineWidth = Math.max(1.5, size * 0.08);
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
+}
+
+const DRAWN = { "26e7": drawPentagram };
+
+function splitEmoji(text) {
+    const parts = [];
+    let last = 0;
+    for (const m of text.matchAll(EMOJI_RE)) {
+        if (m.index > last) parts.push({ text: text.slice(last, m.index) });
+        parts.push({ emoji: m[0], code: emojiCode(m[0]) });
+        last = m.index + m[0].length;
+    }
+    if (last < text.length) parts.push({ text: text.slice(last) });
+    return parts;
+}
+
+/** Kode emoji di teks-teks ini yang butuh gambar Twemoji. */
+export function emojiCodes(...texts) {
+    const codes = new Set();
+    for (const text of texts) {
+        for (const part of splitEmoji(String(text ?? ""))) {
+            if (part.code && !DRAWN[part.code]) codes.add(part.code);
+        }
+    }
+    return [...codes];
+}
+
+const fontSize = ctx => Number(/(\d+(?:\.\d+)?)px/.exec(ctx.font)?.[1] ?? 16);
+
+/** Potongan yang digambar satu-satu: teks biasa (per huruf kalau ada spacing) atau emoji. */
+function units(ctx, text, spacing) {
+    const emojiWidth = fontSize(ctx) * 1.15;
+    return splitEmoji(String(text)).flatMap(part => part.code
+        ? [{ ...part, width: emojiWidth }]
+        : (spacing ? [...part.text] : [part.text]).map(t => ({ text: t, width: ctx.measureText(t).width })));
+}
+
+const totalWidth = (list, spacing) => list.reduce((sum, u) => sum + u.width, 0) + spacing * Math.max(0, list.length - 1);
+
+/** Lebar teks, emoji ikut dihitung. */
+export function measureRich(ctx, text, spacing = 0) {
+    return totalWidth(units(ctx, text, spacing), spacing);
+}
+
+/** fillText yang bisa gambar emoji. Emoji yang gambarnya nggak ada jatuh ke fillText biasa. */
+export function drawRich(ctx, text, x, y, { spacing = 0, align = "left", emojis = null } = {}) {
+    const list = units(ctx, text, spacing);
+    const size = fontSize(ctx);
+    let cursor = x;
+    if (align === "right") cursor -= totalWidth(list, spacing);
+    if (align === "center") cursor -= totalWidth(list, spacing) / 2;
+    ctx.textAlign = "left";
+    for (const u of list) {
+        if (!u.code) {
+            ctx.fillText(u.text, cursor, y);
+        } else {
+            const left = cursor + (u.width - size) / 2;
+            const top = y - size * 0.82;
+            const image = emojis?.get(u.code);
+            if (DRAWN[u.code]) DRAWN[u.code](ctx, left, top, size);
+            else if (image) ctx.drawImage(image, left, top, size, size);
+            else ctx.fillText(u.emoji, cursor, y);
+        }
+        cursor += u.width + spacing;
+    }
+}
+
+/** Teks dengan jarak antar huruf (node-canvas belum dukung letterSpacing). */
+export function drawSpaced(ctx, text, x, y, spacing, align = "left", emojis = null) {
+    drawRich(ctx, text, x, y, { spacing, align, emojis });
 }
 
 /**
@@ -95,7 +188,9 @@ export function drawPolaroid(ctx, avatar, username, tier, p = LAYOUT.polaroid) {
         ctx.font = `bold ${Math.round(p.photo * 0.44)}px Poppins`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(String(username || "?").slice(0, 1).toUpperCase(), 0, photoY + p.photo / 2 + 6);
+        // Huruf/angka pertama, biar nama yang diawali emoji nggak jadi kotak rusak.
+        const initial = String(username ?? "").match(/[\p{L}\p{N}]/u)?.[0] ?? "?";
+        ctx.fillText(initial.toUpperCase(), 0, photoY + p.photo / 2 + 6);
         ctx.textBaseline = "alphabetic";
     }
 
@@ -165,7 +260,7 @@ function drawLevelNumber(ctx, level, tier) {
  * dimuat (avatar boleh null → kotak dengan huruf depan nama).
  * @returns tier yang dipakai
  */
-export function drawLevelUpCard(ctx, { background, avatar, username, level, bonus, roleName = null, mainRole = null }) {
+export function drawLevelUpCard(ctx, { background, avatar, username, level, bonus, roleName = null, mainRole = null, emojis = null }) {
 
     username = plainText(username);
     mainRole = mainRole && plainText(mainRole);
@@ -186,14 +281,13 @@ export function drawLevelUpCard(ctx, { background, avatar, username, level, bonu
         const mr = LAYOUT.mainRole;
         ctx.font = `600 ${mr.size}px Poppins`;
         ctx.fillStyle = tier.label;
-        drawSpaced(ctx, String(mainRole).toUpperCase(), mr.x, mr.y, mr.spacing);
+        drawSpaced(ctx, String(mainRole).toUpperCase(), mr.x, mr.y, mr.spacing, "left", emojis);
     }
 
     const nm = LAYOUT.name;
     fitFont(ctx, username, "bold", nm.size, nm.minSize, textMaxWidth);
     ctx.fillStyle = INK;
-    ctx.textAlign = "left";
-    ctx.fillText(username, nm.x, nm.y);
+    drawRich(ctx, username, nm.x, nm.y, { emojis });
 
     const sub = LAYOUT.subline;
     const base = `Level ${level - 1} → ${level}  ·  +${bonus.toLocaleString("en-US")} Shards`;
@@ -201,13 +295,13 @@ export function drawLevelUpCard(ctx, { background, avatar, username, level, bonu
     fitFont(ctx, subText, "600", sub.size, sub.minSize, textMaxWidth);
 
     // Nggak muat walau udah dikecilin → buang info role (masih ada di teks embed).
-    if (ctx.measureText(subText).width > textMaxWidth) {
+    if (measureRich(ctx, subText) > textMaxWidth) {
         subText = base;
         fitFont(ctx, subText, "600", sub.size, sub.minSize, textMaxWidth);
     }
 
     ctx.fillStyle = MUTED;
-    ctx.fillText(subText, sub.x, sub.y);
+    drawRich(ctx, subText, sub.x, sub.y, { emojis });
 
     return tier;
 

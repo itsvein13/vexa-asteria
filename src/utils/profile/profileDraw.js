@@ -1,5 +1,5 @@
 import { getLevelUpTier } from "../../config/levelUpTiers.js";
-import { INK, MUTED, fitFont, drawSpaced, paint, drawPolaroid, plainText } from "../levelUpDraw.js";
+import { INK, MUTED, fitFont, drawSpaced, drawRich, paint, drawPolaroid, plainText } from "../levelUpDraw.js";
 
 // Gambar profile card ke kanvas 1600x900 di atas background Photoshop
 // (src/assets/profile). Murni Canvas 2D, jadi dipakai bot (node-canvas)
@@ -422,7 +422,7 @@ export function drawProfileCard(ctx, data) {
     const {
         background, avatar, displayName, username, mainRole = null, vibe = null,
         level, currentXP, xpNeeded, rank, shards, streak, joinedAt, discordSince,
-        badges = [], games = [], special = null
+        badges = [], games = [], special = null, emojis = null
     } = data;
 
     const tier = data.tier ?? getLevelUpTier(level);
@@ -443,14 +443,13 @@ export function drawProfileCard(ctx, data) {
         const mr = LAYOUT.mainRole;
         ctx.font = `600 ${mr.size}px Poppins`;
         ctx.fillStyle = tier.label;
-        drawSpaced(ctx, plainText(mainRole).toUpperCase(), COL_X + 2, mr.y, mr.spacing);
+        drawSpaced(ctx, plainText(mainRole).toUpperCase(), COL_X + 2, mr.y, mr.spacing, "left", emojis);
     }
 
     const nm = LAYOUT.name;
     fitFont(ctx, name, "bold", nm.size, nm.minSize, textWidth);
     ctx.fillStyle = INK;
-    ctx.textAlign = "left";
-    ctx.fillText(name, COL_X - 4, nm.y);
+    drawRich(ctx, name, COL_X - 4, nm.y, { emojis });
 
     const sub = LAYOUT.subline;
     const subText = [`@${username}`, rank ? `Rank #${rank}` : null, vibe].filter(Boolean).join("  ·  ");
