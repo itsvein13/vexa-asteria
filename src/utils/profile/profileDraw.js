@@ -1,5 +1,5 @@
 import { getLevelUpTier } from "../../config/levelUpTiers.js";
-import { INK, MUTED, fitFont, drawSpaced, paint, drawPolaroid } from "../levelUpDraw.js";
+import { INK, MUTED, fitFont, drawSpaced, paint, drawPolaroid, plainText } from "../levelUpDraw.js";
 
 // Gambar profile card ke kanvas 1600x900 di atas background Photoshop
 // (src/assets/profile). Murni Canvas 2D, jadi dipakai bot (node-canvas)
@@ -46,7 +46,7 @@ function sectionLabel(ctx, text, x, y) {
 
 function formatMonthYear(date) {
     if (!date) return "-";
-    return new Date(date).toLocaleDateString("id-ID", { month: "short", year: "numeric" });
+    return new Date(date).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
 function drawLevelAndXP(ctx, { level, currentXP, xpNeeded }, tier) {
@@ -107,7 +107,7 @@ function drawLevelAndXP(ctx, { level, currentXP, xpNeeded }, tier) {
         }
     }
 
-    const fmt = n => Number(n).toLocaleString("id-ID");
+    const fmt = n => Number(n).toLocaleString("en-US");
     ctx.font = `600 ${xp.textSize}px Poppins`;
     ctx.fillStyle = MUTED;
     ctx.textAlign = "right";
@@ -167,7 +167,7 @@ function drawBadges(ctx, badges) {
     if (!badges.length) {
         ctx.font = "600 22px Poppins";
         ctx.fillStyle = "rgba(92,85,72,0.7)";
-        ctx.fillText("Belum ada badge", b.x, b.cy + 8);
+        ctx.fillText("No badges yet", b.x, b.cy + 8);
         return;
     }
 
@@ -229,7 +229,7 @@ function drawGames(ctx, games) {
     if (!games.length) {
         ctx.font = "600 22px Poppins";
         ctx.fillStyle = "rgba(92,85,72,0.7)";
-        ctx.fillText("Belum pilih game", COL_X, g.y + 40);
+        ctx.fillText("No games picked yet", COL_X, g.y + 40);
         return;
     }
 
@@ -426,12 +426,13 @@ export function drawProfileCard(ctx, data) {
     } = data;
 
     const tier = data.tier ?? getLevelUpTier(level);
+    const name = plainText(displayName);
 
     ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
 
     if (special?.foil) drawFoilBorder(ctx, tier);
 
-    drawPolaroid(ctx, avatar, displayName, tier, LAYOUT.polaroid);
+    drawPolaroid(ctx, avatar, name, tier, LAYOUT.polaroid);
 
     if (special?.seal) drawSeal(ctx, tier);
     if (special?.stamp) drawStamp(ctx, special.stamp);
@@ -442,14 +443,14 @@ export function drawProfileCard(ctx, data) {
         const mr = LAYOUT.mainRole;
         ctx.font = `600 ${mr.size}px Poppins`;
         ctx.fillStyle = tier.label;
-        drawSpaced(ctx, String(mainRole).toUpperCase(), COL_X + 2, mr.y, mr.spacing);
+        drawSpaced(ctx, plainText(mainRole).toUpperCase(), COL_X + 2, mr.y, mr.spacing);
     }
 
     const nm = LAYOUT.name;
-    fitFont(ctx, displayName, "bold", nm.size, nm.minSize, textWidth);
+    fitFont(ctx, name, "bold", nm.size, nm.minSize, textWidth);
     ctx.fillStyle = INK;
     ctx.textAlign = "left";
-    ctx.fillText(displayName, COL_X - 4, nm.y);
+    ctx.fillText(name, COL_X - 4, nm.y);
 
     const sub = LAYOUT.subline;
     const subText = [`@${username}`, rank ? `Rank #${rank}` : null, vibe].filter(Boolean).join("  ·  ");
@@ -460,10 +461,10 @@ export function drawProfileCard(ctx, data) {
     drawLevelAndXP(ctx, { level, currentXP, xpNeeded }, tier);
 
     drawStats(ctx, [
-        ["SHARDS", Number(shards ?? 0).toLocaleString("id-ID")],
-        ["STREAK", streak > 0 ? `${streak} hari` : "-"],
+        ["SHARDS", Number(shards ?? 0).toLocaleString("en-US")],
+        ["STREAK", streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"}` : "-"],
         ["JOIN SERVER", formatMonthYear(joinedAt)],
-        ["AKUN DIBUAT", formatMonthYear(discordSince)]
+        ["JOIN DISCORD", formatMonthYear(discordSince)]
     ], tier);
 
     drawBadges(ctx, badges);

@@ -39,10 +39,10 @@ export async function announceLevelUp({ guild, user, level, bonus, reward }) {
         ?? await guild.members?.fetch?.(user.id).catch(() => null)
         ?? null;
 
-    const lines = [`🎉 ${user} naik ke **Level ${level}**! (+${bonus} 💎)`];
+    const lines = [`🎉 ${user} leveled up to **Level ${level}**! (+${bonus} 💎)`];
 
     if (reward) {
-        lines.push(`🏅 Kamu mendapat role <@&${reward.roleId}>!`);
+        lines.push(`🏅 New role unlocked: <@&${reward.roleId}>`);
     }
 
     const embed = new EmbedBuilder()

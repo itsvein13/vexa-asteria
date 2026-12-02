@@ -42,6 +42,12 @@ export function drawSpaced(ctx, text, x, y, spacing, align = "left") {
     }
 }
 
+/**
+ * Nama "font unik" (𝖛𝖊𝖎𝖓, 𝓿, ⓥ, ｖ) itu simbol Unicode yang nggak ada di
+ * Poppins, jadi nggak kegambar. NFKC ngubahnya balik ke huruf biasa.
+ */
+export const plainText = text => String(text ?? "").normalize("NFKC");
+
 /** Solid kalau cuma 1 warna, gradasi kalau lebih. */
 export function paint(ctx, colors, x0, y0, x1, y1) {
     if (colors.length === 1) return colors[0];
@@ -161,6 +167,10 @@ function drawLevelNumber(ctx, level, tier) {
  */
 export function drawLevelUpCard(ctx, { background, avatar, username, level, bonus, roleName = null, mainRole = null }) {
 
+    username = plainText(username);
+    mainRole = mainRole && plainText(mainRole);
+    roleName = roleName && plainText(roleName);
+
     const tier = getLevelUpTier(level);
 
     ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
@@ -186,7 +196,7 @@ export function drawLevelUpCard(ctx, { background, avatar, username, level, bonu
     ctx.fillText(username, nm.x, nm.y);
 
     const sub = LAYOUT.subline;
-    const base = `Level ${level - 1} → ${level}  ·  +${bonus.toLocaleString("id-ID")} Shards`;
+    const base = `Level ${level - 1} → ${level}  ·  +${bonus.toLocaleString("en-US")} Shards`;
     let subText = roleName ? `${base}  ·  Role ${roleName}` : base;
     fitFont(ctx, subText, "600", sub.size, sub.minSize, textMaxWidth);
 
