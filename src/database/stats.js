@@ -2,6 +2,7 @@ import db from "./db.js";
 import { computeLevel } from "./levels.js";
 import { wibDayKey } from "./daily.js";
 import { getTestimonialSummary } from "./testimonials.js";
+import { countMessages } from "./activity.js";
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,6 +80,9 @@ export function getServerStats(guildId, now = Date.now()) {
         members: lv.members,
         totalXP: lv.totalXP,
         topLevel: computeLevel(lv.topXP).level,
+
+        chatToday: countMessages(guildId, wibDayKey(now)),
+        chatWeek: countMessages(guildId, wibDayKey(now) - 6),
 
         claimsToday: claimsSince.get(guildId, startOfWibDay(0, now)).claims,
         claimsWeek: claimsSince.get(guildId, startOfWibDay(6, now)).claims,

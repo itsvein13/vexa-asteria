@@ -6,6 +6,7 @@ import {
 } from "discord.js";
 
 import { getServerStats } from "../../database/stats.js";
+import { flushActivity } from "../../utils/activityTracker.js";
 import { getShopItem } from "../../config/shopItems.js";
 import { getTicketCategory } from "../../config/ticketCategories.js";
 import { EMBED_COLOR, EMBED_FOOTER } from "../../config/constants.js";
@@ -18,6 +19,9 @@ export default {
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
     async execute(interaction) {
+
+        // Hitungan chat semenit terakhir masih di RAM, tulis dulu biar angkanya baru.
+        flushActivity();
 
         const s = getServerStats(interaction.guild.id);
 
@@ -54,6 +58,8 @@ export default {
                 `Member ber-XP: **${s.members.toLocaleString()}**`,
                 `Total XP server: **${s.totalXP.toLocaleString()}**`,
                 `Level tertinggi: **${s.topLevel}**`,
+                `Chat hari ini: **${s.chatToday.toLocaleString()}**`,
+                `Chat 7 hari terakhir: **${s.chatWeek.toLocaleString()}**`,
                 "",
                 "**📅 Daily**",
                 `Klaim hari ini: **${s.claimsToday}**`,

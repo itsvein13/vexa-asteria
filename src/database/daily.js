@@ -55,11 +55,13 @@ export function getDailyStreak(userId, guildId, now = Date.now()) {
 
 }
 
+// best_streak = streak paling panjang yang pernah dicapai (buat Wrapped).
 const upsertClaim = db.prepare(`
-    INSERT INTO daily (user_id, guild_id, last_claim_at, streak)
-    VALUES (@userId, @guildId, @lastClaimAt, @streak)
+    INSERT INTO daily (user_id, guild_id, last_claim_at, streak, best_streak)
+    VALUES (@userId, @guildId, @lastClaimAt, @streak, @streak)
     ON CONFLICT(user_id, guild_id)
-    DO UPDATE SET last_claim_at = @lastClaimAt, streak = @streak
+    DO UPDATE SET last_claim_at = @lastClaimAt, streak = @streak,
+                  best_streak = MAX(best_streak, @streak)
 `);
 
 /**

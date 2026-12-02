@@ -1,5 +1,6 @@
 import { ActivityType } from "discord.js";
 import { startClockUpdater } from "../utils/clockChannel.js";
+import { startActivityTracker } from "../utils/activityTracker.js";
 import { cacheGuildInvites } from "../utils/inviteCache.js";
 import { startAiChannelCleaner } from "../utils/aiChannel.js";
 import { AI_CONFIG } from "../config/ai.config.js";
@@ -109,6 +110,9 @@ export default {
 
         // Voice clock channel (Lofi Radio) — update jam WIB tiap 5 menit
         startClockUpdater(client);
+
+        // Hitungan chat: tulis ke database semenit sekali, hapus yang > 400 hari.
+        startActivityTracker();
 
         // Panel pembuka di #vexa-ai (sekali, kalau belum ada).
         await postAiStarter(client);

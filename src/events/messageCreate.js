@@ -12,6 +12,7 @@ import { checkCooldown, ask } from "../services/ai/chat.service.js";
 import { extractMentionPrompt, isOwner } from "../utils/aiSecurity.js";
 import { shouldRoast, markRoast, roastLine, getRoastContext } from "../utils/asleySlander.js";
 import { matchKeywordRoast } from "../utils/keywordRoast.js";
+import { trackMessage } from "../utils/activityTracker.js";
 
 export default {
 
@@ -31,6 +32,10 @@ export default {
             await handleCrossPostSpam(message.guild, spamEvidence);
             return;
         }
+
+        // Pencatat aktivitas: cuma nambah hitungan di RAM, isi pesan nggak disimpen.
+        // Sebelum balasan kata kunci/AI/XP, jadi pesan yang mention Vexa ikut kehitung.
+        trackMessage(message);
 
         // Balasan kata kunci — Billson ngetik "apaa"/"apaan" -> langsung
         // dibalas (nggak nunggu jadwal). Cooldown biar nggak numpuk.

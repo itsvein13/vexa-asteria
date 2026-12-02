@@ -311,4 +311,41 @@ db.exec(`
     );
 `);
 
+// Pencatat aktivitas: hitungan chat per jam/channel (isi pesan nggak
+// disimpen) sama Shards masuk/keluar per bulan. Bahan buat Wrapped,
+// achievement, raid boss. WITHOUT ROWID biar nggak ada indeks kedua.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS activity (
+        guild_id TEXT NOT NULL,
+        day INTEGER NOT NULL,
+        user_id TEXT NOT NULL,
+        hour INTEGER NOT NULL,
+        channel_id TEXT NOT NULL,
+        messages INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (guild_id, day, user_id, hour, channel_id)
+    ) WITHOUT ROWID;
+
+    CREATE TABLE IF NOT EXISTS shards_flow (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        month INTEGER NOT NULL,
+        earned INTEGER NOT NULL DEFAULT 0,
+        spent INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id, month)
+    ) WITHOUT ROWID;
+`);
+
+// Migrasi: streak daily terpanjang. Diisi dari streak yang ada sekarang,
+// soalnya streak itu beneran pernah kejadian walaupun udah putus.
+// Cuma jalan sekali (kolomnya dicek dulu).
+const dailyColumns = db.prepare("PRAGMA table_info(daily)").all().map(c => c.name);
+
+if (!dailyColumns.includes("best_streak")) {
+    db.transaction(() => {
+        db.exec("ALTER TABLE daily ADD COLUMN best_streak INTEGER NOT NULL DEFAULT 0");
+        db.exec("UPDATE daily SET best_streak = streak");
+    })();
+    console.log("📦 Migrasi: kolom 'best_streak' ditambahkan ke tabel daily");
+}
+
 export default db;

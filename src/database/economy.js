@@ -1,4 +1,5 @@
 import db from "./db.js";
+import { recordShards } from "./activity.js";
 
 const getBalanceStmt = db.prepare(
     "SELECT balance FROM economy WHERE user_id = ? AND guild_id = ?"
@@ -57,11 +58,16 @@ export function isUnlimited(userId, guildId) {
     return isUnlimitedStmt.get(userId, guildId)?.unlimited === 1;
 }
 
-/** Tambah Shards (daily, level-up, admin). Balikin saldo baru. */
-export function addShards(userId, guildId, amount) {
+/**
+ * Tambah Shards (daily, level-up, admin). Jumlah negatif = admin ngurangin.
+ * Saldo sama catatan shards_flow ditulis bareng dalam satu transaksi.
+ * Balikin saldo baru.
+ */
+export const addShards = db.transaction((userId, guildId, amount) => {
     addStmt.run({ userId, guildId, amount });
+    recordShards(guildId, userId, amount);
     return getBalance(userId, guildId);
-}
+});
 
 /**
  * Set/buka flag unlimited buat user ini. Hanya owner yang boleh.
@@ -99,6 +105,7 @@ export const purchaseItem = db.transaction((userId, guildId, itemId, cost) => {
     }
 
     grantItemStmt.run({ userId, guildId, itemId, acquiredAt: Date.now() });
+    recordShards(guildId, userId, -cost);
 
     return { ok: true, balance: getBalance(userId, guildId) };
 
@@ -109,7 +116,7 @@ export const purchaseItem = db.transaction((userId, guildId, itemId, cost) => {
  * User unlimited tetep bisa walau saldo kurang.
  * Balikin { ok, balance }.
  */
-export function spendShards(userId, guildId, amount) {
+export const spendShards = db.transaction((userId, guildId, amount) => {
 
     const result = spendStmt.run({ userId, guildId, cost: amount });
 
@@ -117,6 +124,8 @@ export function spendShards(userId, guildId, amount) {
         return { ok: false, balance: getBalance(userId, guildId) };
     }
 
+    recordShards(guildId, userId, -amount);
+
     return { ok: true, balance: getBalance(userId, guildId) };
 
-}
+});
