@@ -20,16 +20,57 @@ function label(ctx, text, x, y, size, spacing, color = MUTED) {
     drawSpaced(ctx, text, x, y, spacing);
 }
 
-/**
- * Kecilin font dulu; kalau di ukuran minimum masih kepanjangan, potong
- * pake "…". Dipotong per grapheme biar emoji nggak kebelah.
- */
-function fitText(ctx, text, weight, size, minSize, maxWidth) {
-    fitFont(ctx, text, weight, size, minSize, maxWidth);
+// Dipecah per grapheme biar emoji nggak kebelah.
+const graphemes = text => [...new Intl.Segmenter().segment(text)].map(s => s.segment);
+
+/** Potong pake "…" kalau lebih dari maxWidth (pake font yang lagi aktif). */
+function truncate(ctx, text, maxWidth) {
     if (measureRich(ctx, text) <= maxWidth) return text;
-    const chars = [...new Intl.Segmenter().segment(text)].map(s => s.segment);
+    const chars = graphemes(text);
     while (chars.length > 1 && measureRich(ctx, `${chars.join("").trimEnd()}…`) > maxWidth) chars.pop();
     return `${chars.join("").trimEnd()}…`;
+}
+
+/** Kecilin font dulu; kalau di ukuran minimum masih kepanjangan, potong pake "…". */
+function fitText(ctx, text, weight, size, minSize, maxWidth) {
+    fitFont(ctx, text, weight, size, minSize, maxWidth);
+    return truncate(ctx, text, maxWidth);
+}
+
+// Pemisah yang enak buat mecah nama channel jadi 2 baris.
+const BREAK_AFTER = /[\s\-_・|｜」』】)\]]/u;
+
+/** Isi baris 1 sepenuh mungkin, terus mundur ke pemisah terakhir kalau ada. */
+function splitTwo(ctx, text, maxWidth) {
+    const chars = graphemes(text);
+    let cut = 1;
+    while (cut < chars.length && measureRich(ctx, chars.slice(0, cut + 1).join("")) <= maxWidth) cut++;
+    for (let i = cut; i >= 2; i--) {
+        if (BREAK_AFTER.test(chars[i - 1])) {
+            cut = i;
+            break;
+        }
+    }
+    return [chars.slice(0, cut).join("").trimEnd(), chars.slice(cut).join("").trimStart()];
+}
+
+/**
+ * Isi kotak angka: 1 baris (42 → 26px). Kalau nggak muat, 2 baris
+ * (26 → 18px) biar nama channel tetep utuh. Baru kalau di 18px baris
+ * ke-2 masih kepanjangan, dipotong "…".
+ */
+export function layoutTileValue(ctx, value) {
+    const text = plainText(value);
+    const single = fitFont(ctx, text, "bold", 42, 26, TILE.valueMax);
+    if (measureRich(ctx, text) <= TILE.valueMax) return { size: single, lines: [text] };
+
+    for (let size = 26; ; size -= 2) {
+        ctx.font = `bold ${size}px Poppins`;
+        const [first, rest] = splitTwo(ctx, text, TILE.valueMax);
+        if (measureRich(ctx, rest) <= TILE.valueMax || size <= 18) {
+            return { size, lines: [first, truncate(ctx, rest, TILE.valueMax)] };
+        }
+    }
 }
 
 /** Pecah teks per kata biar tiap baris muat maxWidth (pake font yang lagi aktif). */
@@ -88,9 +129,11 @@ function drawTiles(ctx, tiles, emojis) {
         ctx.fillStyle = INK;
         ctx.fillRect(x, y, 6, TILE.h);
         label(ctx, name, x + 26, y + 48, 17, 5);
-        const text = fitText(ctx, plainText(value), "bold", 42, 26, TILE.valueMax);
+        const { size, lines } = layoutTileValue(ctx, value);
+        const baselines = lines.length === 1 ? [y + 102] : [y + 86, y + 116];
+        ctx.font = `bold ${size}px Poppins`;
         ctx.fillStyle = INK;
-        drawRich(ctx, text, x + 24, y + 102, { emojis });
+        lines.forEach((line, n) => drawRich(ctx, line, x + 24, baselines[n], { emojis }));
     });
 }
 
