@@ -230,7 +230,7 @@ function handleOwnerCommand(message, client, prompt) {
     // Contoh: "kejek asley", "kejek billson pantek"
     const roastTargets = AI_CONFIG.roastTargets ?? [];
 
-    if (roastTargets.length) {
+    if (AI_CONFIG.roastEnabled && roastTargets.length) {
 
         const names = roastTargets.map(t => t.name).filter(Boolean);
         const namePattern = new RegExp(`\\b(${names.join("|")})\\b`, "i");

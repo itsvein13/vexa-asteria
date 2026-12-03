@@ -131,6 +131,10 @@ export const AI_CONFIG = {
         }
     },
 
+    // Saklar sindiran: false = Vexa berhenti ngejek (yang jadwal mingguan
+    // sama perintah owner "kejek ..."). Daftar di bawah tetep disimpen.
+    roastEnabled: false,
+
     // Daftar orang yang "dikenal" Vexa — tiap orang punya jatah
     // sindiran per windowMs. Dipicu pas dia kirim pesan, di channel
     // mana aja, di-reply + mention.

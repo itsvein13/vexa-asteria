@@ -45,6 +45,8 @@ export function getRoastTargets() {
  */
 export function shouldRoast(userId, now = Date.now()) {
 
+    if (!AI_CONFIG.roastEnabled) return null;
+
     const target = findTarget(userId);
 
     if (!target) return null;
