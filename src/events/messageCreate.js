@@ -1,3 +1,4 @@
+import { cleanContent } from "discord.js";
 import { addMessageXP } from "../database/levels.js";
 import { addShards } from "../database/economy.js";
 import { levelUpShards } from "../config/economyRules.js";
@@ -13,6 +14,7 @@ import { extractMentionPrompt, isOwner } from "../utils/aiSecurity.js";
 import { shouldRoast, markRoast, roastLine, getRoastContext } from "../utils/asleySlander.js";
 import { matchKeywordRoast } from "../utils/keywordRoast.js";
 import { trackMessage } from "../utils/activityTracker.js";
+import { getReplyContext } from "../utils/aiReplyContext.js";
 
 export default {
 
@@ -178,7 +180,11 @@ async function handleAiMention(message, client) {
             ? `\n\n[Baru ${ctx.ageMinutes} menit lalu Vexa bilang ke lu: "${ctx.line}". Balas singkat (maks 1 kalimat), nyambung ke itu — jangan ulang dari nol.]`
             : "";
 
-        const { answer } = await ask(prompt + contextNote);
+        // Kalau pesannya reply, pesan yang di-reply ikut dibaca biar nyambung.
+        const replyContext = await getReplyContext(message, botUser.id);
+
+        // Mention di pertanyaan (<@id>) diganti nama biar AI tau siapa yang dimaksud.
+        const { answer } = await ask(cleanContent(prompt, message.channel) + contextNote, { context: replyContext });
 
         if (!answer) return;
 

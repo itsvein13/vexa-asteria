@@ -24,13 +24,15 @@ export function checkCooldown(userId) {
 /**
  * Tanya Gemini. Tanpa history — tiap pertanyaan berdiri sendiri,
  * jadi biaya token tetap kecil dan kuota hemat.
+ * `context` (mis. pesan yang di-reply) ditaruh di depan pertanyaan dan
+ * nggak ikut dihitung ke batas panjang pertanyaan.
  */
-export async function ask(rawPrompt) {
+export async function ask(rawPrompt, { context = null } = {}) {
 
     const prompt = validatePrompt(rawPrompt);
 
     const result = await geminiChat({
-        prompt,
+        prompt: context ? `${context}\n\n${prompt}` : prompt,
         systemPrompt: AI_CONFIG.systemPrompt,
         signal: AbortSignal.timeout(AI_CONFIG.requestTimeoutMs)
     });
