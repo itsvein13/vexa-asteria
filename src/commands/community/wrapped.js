@@ -24,7 +24,7 @@ export default {
 
         const { user, member, guildId } = interaction;
 
-        if (interaction.channelId !== WRAPPED.channelId) {
+        if (interaction.channelId !== WRAPPED.channelId && user.id !== WRAPPED.ownerId) {
             return interaction.reply(notice(`Wrapped only works in <#${WRAPPED.channelId}>.`));
         }
 
