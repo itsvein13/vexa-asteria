@@ -6,19 +6,37 @@ import {
 import { pickPersona } from "./persona.js";
 import { formatHour, formatMonth, formatNumber, plural } from "./format.js";
 
-// 3 besar yapper per server, di-cache bentar biar nggak scan tabel activity tiap /wrapped.
+// 3 besar yapper per server, di-cache bentar biar nggak scan tabel activity
+// (dan nanya Discord) tiap /wrapped.
 const topCache = new Map();
 
-function topYappers(guildId, now) {
-    const hit = topCache.get(guildId);
+/**
+ * 3 besar yapper yang masih di server. Chat member yang udah keluar tetep
+ * ada di tabel activity, jadi ambil kandidat lebih banyak terus dicek
+ * sekali ke Discord. Kalau ceknya gagal, pake urutan apa adanya (nggak di-cache).
+ */
+async function topYappers(guild, now) {
+
+    const hit = topCache.get(guild.id);
     if (hit && now - hit.at < WRAPPED.topCacheMs) return hit.ids;
-    const ids = getTopChatters(guildId, WRAPPED.topYappers).map(row => row.user_id);
-    topCache.set(guildId, { at: now, ids });
-    return ids;
+
+    const candidates = getTopChatters(guild.id, WRAPPED.topPool).map(row => row.user_id);
+    if (candidates.length === 0) return [];
+
+    try {
+        const present = await guild.members.fetch({ user: candidates, time: 10_000 });
+        const ids = candidates.filter(id => present.has(id)).slice(0, WRAPPED.topYappers);
+        topCache.set(guild.id, { at: now, ids });
+        return ids;
+    } catch (error) {
+        console.error("⚠️ Wrapped: cek member 3 besar yapper gagal:", error.message);
+        return candidates.slice(0, WRAPPED.topYappers);
+    }
+
 }
 
 /** Semua angka Wrapped satu member + persona + isi 6 kotak. */
-export function getWrappedStats(member, now = Date.now()) {
+export async function getWrappedStats(member, now = Date.now()) {
 
     const guild = member.guild;
     const byHour = new Map();
@@ -60,7 +78,7 @@ export function getWrappedStats(member, now = Date.now()) {
         joinedAt,
         items: countItems2026(guild.id, member.id),
         invites: countInvites2026(guild.id, member.id),
-        isTopYapper: topYappers(guild.id, now).includes(member.id)
+        isTopYapper: (await topYappers(guild, now)).includes(member.id)
     };
 
     stats.persona = pickPersona(stats);

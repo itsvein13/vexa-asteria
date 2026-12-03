@@ -18,6 +18,7 @@ export const WRAPPED = {
     toDay: Date.UTC(2027, 0, 1) / DAY_MS - 1,
 
     topYappers: 3,
+    topPool: 25,            // kandidat yang dicek masih di server atau udah keluar
     topCacheMs: 10 * 60 * 1000,
 
     roastTimeoutMs: 10_000,

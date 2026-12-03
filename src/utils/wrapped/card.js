@@ -24,7 +24,7 @@ function enqueue(job) {
 /** @returns {Promise<Buffer>} PNG 1080x1350 */
 export async function generateWrappedCard(member, { roaster = getRoast, now = Date.now() } = {}) {
 
-    const stats = getWrappedStats(member, now);
+    const stats = await getWrappedStats(member, now);
     const roast = await roaster(stats);
 
     const avatar = await loadImage(member.displayAvatarURL({ extension: "png", size: 512 }))
