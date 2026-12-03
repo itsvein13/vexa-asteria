@@ -36,6 +36,16 @@ export function pruneActivity(beforeDay) {
     return pruneStmt.run(beforeDay).changes;
 }
 
+const deleteBeforeStmt = db.prepare(`
+    DELETE FROM activity
+    WHERE guild_id = ? AND (day < ? OR (day = ? AND hour < ?))
+`);
+
+/** Hapus hitungan chat server ini sebelum jam `hour` di hari `day` (WIB). Dipake backfill. */
+export function deleteActivityBefore(guildId, day, hour) {
+    return deleteBeforeStmt.run(guildId, day, day, hour).changes;
+}
+
 /** Total chat di server dari hari `fromDay` (wibDayKey) sampai sekarang. */
 export function countMessages(guildId, fromDay) {
     return countStmt.get(guildId, fromDay).total;

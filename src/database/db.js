@@ -335,6 +335,16 @@ db.exec(`
     ) WITHOUT ROWID;
 `);
 
+// Wrapped: hari terakhir member nge-post kartunya (jatah sekali sehari).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS wrapped_posts (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        last_day INTEGER NOT NULL,
+        PRIMARY KEY (guild_id, user_id)
+    ) WITHOUT ROWID;
+`);
+
 // Migrasi: streak daily terpanjang. Diisi dari streak yang ada sekarang,
 // soalnya streak itu beneran pernah kejadian walaupun udah putus.
 // Cuma jalan sekali (kolomnya dicek dulu).
