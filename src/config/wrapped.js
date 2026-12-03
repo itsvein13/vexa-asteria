@@ -9,7 +9,7 @@ export const WRAPPED = {
     ownerId: "429791056083550208",  // cuma akun ini yang bisa /wrapped di channel mana aja
     announceChannelId: "1309675924417024100",
 
-    opensAt: Date.UTC(2026, 11, 23, 17),  // 24 Des 2026 00.00 WIB
+    opensAt: Date.UTC(2026, 11, 2, 17),   // 3 Des 2026 00.00 WIB (announcement keluar hari itu)
     closesAt: Date.UTC(2027, 0, 31, 17),  // 1 Feb 2027 00.00 WIB
 
     // Data tahunan: 1 Jan 2026 00.00 WIB sampe sebelum 1 Jan 2027 00.00 WIB.
