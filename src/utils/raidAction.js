@@ -1,5 +1,6 @@
 import { EmbedBuilder } from "discord.js";
 import { getAutomodLogChannel } from "../database/automodConfig.js";
+import { bumpDaily } from "../database/onboarding.js";
 import { isNewAccount } from "./antiRaid.js";
 import { EMBED_FOOTER } from "../config/constants.js";
 import { NEW_ACCOUNT_AGE_MS, RAID_MODE_DURATION_MS } from "../config/antiRaidRules.js";
@@ -25,6 +26,7 @@ async function kickIfNewAccount(member, reason) {
 
     try {
         await member.kick(reason);
+        bumpDaily(member.guild.id, "raid_kicks");
         return true;
     } catch (error) {
         console.error(`Anti-Raid gagal kick ${member.user.tag}: ${error.message}`);

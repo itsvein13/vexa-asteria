@@ -1,5 +1,6 @@
 import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { getAutomodLogChannel } from "../database/automodConfig.js";
+import { bumpDaily } from "../database/onboarding.js";
 import { EMBED_FOOTER } from "../config/constants.js";
 import COLORS from "../config/colors.js";
 import safeSend from "./safeSend.js";
@@ -32,6 +33,7 @@ export async function handleCrossPostSpam(guild, messages) {
             });
 
             banned = true;
+            bumpDaily(guild.id, "spam_bans");
 
         } catch (error) {
             console.error(`AutoMod gagal ban ${author.tag}: ${error.message}`);

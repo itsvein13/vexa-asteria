@@ -6,6 +6,8 @@ import { startAiChannelCleaner } from "../utils/aiChannel.js";
 import { AI_CONFIG } from "../config/ai.config.js";
 import { buildAiPanel, AI_PANEL_TITLE } from "../commands/admin/ai-setup.js";
 import safeSend from "../utils/safeSend.js";
+import { startReminderJob } from "../utils/welcome/reminder.js";
+import { startWeeklyReport } from "../utils/weeklyReport.js";
 
 const GUILD_ID = process.env.GUILD_ID;
 
@@ -119,6 +121,12 @@ export default {
 
         // Bersihkan pesan user di #vexa-ai yang > 20 menit.
         startAiChannelCleaner(client);
+
+        // DM pengingat buat member yang 24 jam belum verify.
+        startReminderJob(client);
+
+        // Laporan mingguan ke DM owner, tiap Senin 09.00 WIB.
+        startWeeklyReport(client);
 
         // Invite tracker: populate cache snapshot tiap guild biar
         // guildMemberAdd bisa diff & tau siapa yang invite siapa.

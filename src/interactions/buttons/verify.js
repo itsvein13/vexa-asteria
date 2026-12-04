@@ -1,4 +1,5 @@
 import roles from "../../config/roles.js";
+import { markOnboardingVerified, bumpDaily } from "../../database/onboarding.js";
 
 export default {
 
@@ -38,6 +39,10 @@ export default {
 
         await member.roles.remove(roles.INITIATE);
         await member.roles.add(roles.WANDERER);
+
+        // Buat pengingat 24 jam + laporan mingguan.
+        markOnboardingVerified(member.guild.id, member.id);
+        bumpDaily(member.guild.id, "verifies");
 
         await interaction.reply({
             content: "✅ You have successfully verified! Welcome to Synd1cate ❤️",

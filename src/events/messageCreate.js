@@ -18,6 +18,7 @@ import { getReplyContext } from "../utils/aiReplyContext.js";
 import { getNotes, isAutoEnabled } from "../database/memory.js";
 import { buildMemoryContext, memoryRule } from "../utils/memory/notes.js";
 import { rememberFromAnswer } from "../utils/memory/remember.js";
+import { handleOwnerMention } from "../utils/away.js";
 
 export default {
 
@@ -41,6 +42,9 @@ export default {
         // Pencatat aktivitas: cuma nambah hitungan di RAM, isi pesan nggak disimpen.
         // Sebelum balasan kata kunci/AI/XP, jadi pesan yang mention Vexa ikut kehitung.
         trackMessage(message);
+
+        // Mode vakum: ada yang mention owner → kasih tau owner lagi off.
+        await handleOwnerMention(message);
 
         // Balasan kata kunci — Billson ngetik "apaa"/"apaan" -> langsung
         // dibalas (nggak nunggu jadwal). Cooldown biar nggak numpuk.

@@ -1,4 +1,5 @@
 import roles from "../../config/roles.js";
+import { isVerified, GAMES_UPDATED_TEXT, gamesNextStepText } from "../../utils/welcome/text.js";
 
 const GAME_ROLES = {
     nfs: roles.NFS,
@@ -35,8 +36,9 @@ export default {
 
         }
 
+        // Belum verify → sekalian tunjukin langkah terakhirnya.
         await interaction.reply({
-            content: "✅ Your game roles have been updated!",
+            content: isVerified(member) ? GAMES_UPDATED_TEXT : gamesNextStepText(),
             ephemeral: true
         });
 

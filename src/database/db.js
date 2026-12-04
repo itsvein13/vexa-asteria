@@ -366,6 +366,42 @@ db.exec(`
     ) WITHOUT ROWID;
 `);
 
+// Mode vakum + onboarding: member baru (buat DM pengingat), hitungan
+// harian buat laporan mingguan, status vakum, minggu laporan terakhir.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS onboarding (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        joined_at INTEGER NOT NULL,
+        reminded_at INTEGER,
+        verified_at INTEGER,
+        PRIMARY KEY (guild_id, user_id)
+    ) WITHOUT ROWID;
+
+    CREATE TABLE IF NOT EXISTS server_daily (
+        guild_id TEXT NOT NULL,
+        day INTEGER NOT NULL,
+        joins INTEGER NOT NULL DEFAULT 0,
+        leaves INTEGER NOT NULL DEFAULT 0,
+        verifies INTEGER NOT NULL DEFAULT 0,
+        raid_kicks INTEGER NOT NULL DEFAULT 0,
+        spam_bans INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (guild_id, day)
+    ) WITHOUT ROWID;
+
+    CREATE TABLE IF NOT EXISTS away_mode (
+        guild_id TEXT PRIMARY KEY,
+        until_at INTEGER NOT NULL,
+        started_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS weekly_report_log (
+        guild_id TEXT PRIMARY KEY,
+        week_key INTEGER NOT NULL,
+        sent_at INTEGER NOT NULL
+    );
+`);
+
 // Migrasi: streak daily terpanjang. Diisi dari streak yang ada sekarang,
 // soalnya streak itu beneran pernah kejadian walaupun udah putus.
 // Cuma jalan sekali (kolomnya dicek dulu).

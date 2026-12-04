@@ -15,6 +15,7 @@ import {
 
 import { getTicketCategory } from "../../config/ticketCategories.js";
 import { EMBED_COLOR, EMBED_FOOTER } from "../../config/constants.js";
+import { postTicketNotice } from "../../utils/away.js";
 
 export default {
 
@@ -142,6 +143,9 @@ export default {
             embeds: [embed],
             components: [row]
         });
+
+        // Owner lagi vakum → kasih tau di tiketnya.
+        await postTicketNotice(channel, guild);
 
         await interaction.editReply({
             content: `✅ Tiket kamu dibuat: ${channel}`,

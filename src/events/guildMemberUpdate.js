@@ -1,4 +1,5 @@
 import roles from "../config/roles.js";
+import { handleBoost } from "../utils/welcome/memberEvents.js";
 
 // Role utama yang saling eksklusif — satu member cuma boleh pegang satu.
 // Urutan array = prioritas saat cabut otomatis: VTUBER = STREAMER > LADIES > WANDERER.
@@ -18,6 +19,9 @@ export default {
     async execute(oldMember, newMember) {
 
         if (newMember.user.bot) return;
+
+        // Baru boost → kartu makasih di channel announcement.
+        await handleBoost(oldMember, newMember);
 
         const heldMain = MAIN_ROLES.filter(id => newMember.roles.cache.has(id));
         if (heldMain.length <= 1) return;

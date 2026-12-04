@@ -3,6 +3,7 @@ import { recordJoin } from "../database/inviteTracking.js";
 import { trackJoin, isNewAccount } from "../utils/antiRaid.js";
 import { handleRaidTrigger, handleSuspiciousJoin } from "../utils/raidAction.js";
 import { checkReferralMilestones, notifyReferralRewards } from "../utils/referralRewards.js";
+import { onboardMember } from "../utils/welcome/send.js";
 
 export default {
 
@@ -44,6 +45,9 @@ export default {
         } else if (raidStatus.inRaidMode && isNewAccount(member.user)) {
             await handleSuspiciousJoin(member);
         }
+
+        // Alur member baru: Initiate + welcome (welcome dilewatin pas raid).
+        await onboardMember(member, { raid: raidStatus.justTriggered || raidStatus.inRaidMode });
 
     }
 
