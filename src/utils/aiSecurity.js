@@ -50,7 +50,7 @@ export function validatePrompt(input) {
 
     for (const pattern of AI_CONFIG.security.injectionPatterns) {
         if (pattern.test(prompt)) {
-            throw new AiError("INVALID", "Gagal, bro. Coba lagi — dengan cara yang bener.");
+            throw new AiError("INVALID", "Nggak bisa gitu, bro. Tanya yang lain aja.");
         }
     }
 
@@ -72,11 +72,12 @@ function isAskingModelIdentity(prompt) {
     const lower = prompt.toLowerCase();
 
     const askPatterns = [
-        /(model|engine|backend|ai|algoritma)\s*(nya|ne|na)?\s*(apa|apa\s*ya|apa\s*si|apa\s*an|yang\s*mana)/i,
-        /(lu|kamu|vexa)\s*(pake|pakai|make|make|jalanin|jalanin)\s*(model|engine|ai|algoritma|apa)/i,
-        /(pake|pakai|make|make)\s*(model|engine|ai|algoritma)\s*(apa|apa\s*ya|yang\s*mana)/i,
-        /(sebutin|sebut|kasih\s*tau|bilang|tampilkan|bocorkan|leak)\s*(model|nama\s*model|engine|backend|ai)/i,
-        /(model|engine|backend|ai)\s*(yang\s*)?(lu|kamu)\s*(pake|pakai|make|di\s*balik|belakangnya)/i,
+        // \b: "santai apa", "sampai apa", "pakai apa" bukan nanya model.
+        /\b(model|engine|backend|ai|algoritma)\s*(nya|ne|na)?\s*(apa|apa\s*ya|apa\s*si|apa\s*an|yang\s*mana)/i,
+        /\b(lu|kamu|vexa)\s*(pake|pakai|make|make|jalanin|jalanin)\s*(model|engine|ai|algoritma|apa)/i,
+        /\b(pake|pakai|make|make)\s*(model|engine|ai|algoritma)\s*(apa|apa\s*ya|yang\s*mana)/i,
+        /\b(sebutin|sebut|kasih\s*tau|bilang|tampilkan|bocorkan|leak)\s*(model|nama\s*model|engine|backend|ai)\b/i,
+        /\b(model|engine|backend|ai)\s*(yang\s*)?(lu|kamu)\s*(pake|pakai|make|di\s*balik|belakangnya)/i,
         /(what|which)\s+(model|ai|engine|llm|algorithm)/i,
         /(are\s+you|you\s+are)\s+(using|based\s+on|powered\s+by)\s*(a\s+)?(model|ai|llm)/i,
         /(rahasia|secret)\s*(model|lu|kamu|vexa)/i
@@ -115,7 +116,9 @@ export function sanitizeOutput(text) {
                 .map(cell => cell.trim())
                 .filter(Boolean);
             return cells.join(" - ");
-        });
+        })
+        // Tanda pisah panjang khas tulisan AI → koma.
+        .replace(/\s*[—–]\s*/g, ", ");
 
     const max = AI_CONFIG.limits.maxAnswerChars;
 

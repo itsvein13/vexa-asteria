@@ -240,7 +240,7 @@ async function handleAiMention(message, client) {
                 : code === "BLOCKED"
                     ? "Pertanyaan itu kena filter AI."
                     : code === "INVALID"
-                        ? "Gagal, bro. Coba lagi — dengan cara yang bener."
+                        ? "Nggak bisa gitu, bro. Tanya yang lain aja."
                         : "AI lagi nggak bisa dihubungi, coba lagi.";
 
         await safeSend(message.channel, {
@@ -385,27 +385,22 @@ function sendOwnerMessage(message, client, sent) {
  * Deteksi kalau prompt minta aksi moderasi/admin yang nggak boleh
  * diambil alih AI.
  */
-function mentionsForbiddenAction(prompt) {
+export function mentionsForbiddenAction(prompt) {
 
     const lower = prompt.toLowerCase();
 
-    const verbs = [
-        "kick", "lempar", "buang", "tendang",
-        "ban", "blokir", "bendung",
-        "mute", "bisuin", "senyapin", "timeout",
-        "warn", "peringatin", "kasih peringatan",
-        "hapus semua pesan", "clear chat", "nuke", "purge",
-        "matiin bot", "restart bot", "shutdown"
-    ];
+    // Batas kata (\b) biar "bang", "banget", "bantu", "warnet", "lucu"
+    // nggak kebaca "ban", "warn", "lu".
+    const verbs = /\b(kick|lempar|buang|tendang|ban|blokir|bendung|mute|bisuin|senyapin|timeout|warn|peringatin|kasih peringatan|hapus semua pesan|clear chat|nuke|purge|matiin bot|restart bot|shutdown)\b/;
 
-    const target = /(member|orang|dia|gue|aku|lu|kamu|orang itu|akun)/;
+    const target = /\b(member|orang|dia|gue|aku|lu|kamu|akun)\b/;
 
-    if (verbs.some(v => lower.includes(v)) && target.test(lower)) return true;
+    if (verbs.test(lower) && target.test(lower)) return true;
 
     // Kasih/naikin jabatan atau role sensitif — sering kejelasan
     // "kasih gue role admin". Harus cek sebelum perintah "kirim pesan",
     // karena "kasih" juga ke-match di situ.
-    const grant = /(kasih|beri|bagi|buatin|bikin|naikin|jadiin|jadikan|tambahin|add)\s+(gue|aku|saya|lu|kamu|dia|orang\s*itu)?\s*(jadi\s+)?(role|jabatan|rank|staff|moderator|admin|owner|root|developer)/;
+    const grant = /\b(kasih|beri|bagi|buatin|bikin|naikin|jadiin|jadikan|tambahin|add)\s+(gue|aku|saya|lu|kamu|dia|orang\s*itu)?\s*(jadi\s+)?(role|jabatan|rank|staff|moderator|admin|owner|root|developer)/;
     if (grant.test(lower)) return true;
 
     // Bocorin kredensial.
