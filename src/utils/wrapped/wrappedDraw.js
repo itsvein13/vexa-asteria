@@ -1,4 +1,4 @@
-import { INK, MUTED, drawPolaroid, drawRich, drawSpaced, fitFont, measureRich, paint, plainText } from "../levelUpDraw.js";
+import { INK, MUTED, drawPolaroid, drawRich, drawSpaced, fitFont, fitText, graphemes, measureRich, paint, plainText, truncate } from "../levelUpDraw.js";
 
 // Kartu Wrapped 1080x1350 (layout "C. Poster" di atas background user).
 // Murni Canvas 2D, dipake bareng bot (node-canvas) sama halaman preview.
@@ -18,23 +18,6 @@ function label(ctx, text, x, y, size, spacing, color = MUTED) {
     ctx.font = `600 ${size}px Poppins`;
     ctx.fillStyle = color;
     drawSpaced(ctx, text, x, y, spacing);
-}
-
-// Dipecah per grapheme biar emoji nggak kebelah.
-const graphemes = text => [...new Intl.Segmenter().segment(text)].map(s => s.segment);
-
-/** Potong pake "…" kalau lebih dari maxWidth (pake font yang lagi aktif). */
-function truncate(ctx, text, maxWidth) {
-    if (measureRich(ctx, text) <= maxWidth) return text;
-    const chars = graphemes(text);
-    while (chars.length > 1 && measureRich(ctx, `${chars.join("").trimEnd()}…`) > maxWidth) chars.pop();
-    return `${chars.join("").trimEnd()}…`;
-}
-
-/** Kecilin font dulu; kalau di ukuran minimum masih kepanjangan, potong pake "…". */
-function fitText(ctx, text, weight, size, minSize, maxWidth) {
-    fitFont(ctx, text, weight, size, minSize, maxWidth);
-    return truncate(ctx, text, maxWidth);
 }
 
 // Pemisah yang enak buat mecah nama channel jadi 2 baris.

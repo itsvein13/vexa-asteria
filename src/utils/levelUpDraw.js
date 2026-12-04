@@ -107,6 +107,23 @@ export function measureRich(ctx, text, spacing = 0) {
     return totalWidth(units(ctx, text, spacing), spacing);
 }
 
+// Dipecah per grapheme biar emoji nggak kebelah.
+export const graphemes = text => [...new Intl.Segmenter().segment(text)].map(s => s.segment);
+
+/** Potong pake "…" kalau lebih dari maxWidth (pake font yang lagi aktif). */
+export function truncate(ctx, text, maxWidth) {
+    if (measureRich(ctx, text) <= maxWidth) return text;
+    const chars = graphemes(text);
+    while (chars.length > 1 && measureRich(ctx, `${chars.join("").trimEnd()}…`) > maxWidth) chars.pop();
+    return `${chars.join("").trimEnd()}…`;
+}
+
+/** Kecilin font dulu; kalau di ukuran minimum masih kepanjangan, potong pake "…". */
+export function fitText(ctx, text, weight, size, minSize, maxWidth) {
+    fitFont(ctx, text, weight, size, minSize, maxWidth);
+    return truncate(ctx, text, maxWidth);
+}
+
 /** fillText yang bisa gambar emoji. Emoji yang gambarnya nggak ada jatuh ke fillText biasa. */
 export function drawRich(ctx, text, x, y, { spacing = 0, align = "left", emojis = null } = {}) {
     const list = units(ctx, text, spacing);
