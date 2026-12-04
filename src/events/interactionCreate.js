@@ -78,7 +78,8 @@ export default {
             handler = client.buttons.get(baseId);
 
         } else if (interaction.isStringSelectMenu()) {
-            handler = client.selectMenus.get(interaction.customId);
+            // Sama kayak tombol: "nama" atau "nama:data".
+            handler = client.selectMenus.get(interaction.customId.split(":")[0]);
         } else if (interaction.isModalSubmit()) {
             handler = client.modals.get(interaction.customId.split(":")[0]);
         }

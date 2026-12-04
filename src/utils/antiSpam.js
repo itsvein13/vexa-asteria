@@ -97,4 +97,4 @@ setInterval(() => {
 
     }
 
-}, TRACKING_CLEANUP_INTERVAL_MS);
+}, TRACKING_CLEANUP_INTERVAL_MS).unref();

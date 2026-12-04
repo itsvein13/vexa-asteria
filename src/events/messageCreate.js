@@ -15,6 +15,9 @@ import { shouldRoast, markRoast, roastLine, getRoastContext } from "../utils/asl
 import { matchKeywordRoast } from "../utils/keywordRoast.js";
 import { trackMessage } from "../utils/activityTracker.js";
 import { getReplyContext } from "../utils/aiReplyContext.js";
+import { getNotes, isAutoEnabled } from "../database/memory.js";
+import { buildMemoryContext, memoryRule } from "../utils/memory/notes.js";
+import { rememberFromAnswer } from "../utils/memory/remember.js";
 
 export default {
 
@@ -180,16 +183,44 @@ async function handleAiMention(message, client) {
             ? `\n\n[Baru ${ctx.ageMinutes} menit lalu Vexa bilang ke lu: "${ctx.line}". Balas singkat (maks 1 kalimat), nyambung ke itu — jangan ulang dari nol.]`
             : "";
 
+        // Catatan "Vexa inget lu" punya member ini aja. Gagal baca → lanjut tanpa catatan.
+        const guildId = message.guild.id;
+        const userId = message.author.id;
+        let notes = [];
+        let autoEnabled = true;
+
+        try {
+            notes = getNotes(guildId, userId);
+            autoEnabled = isAutoEnabled(guildId, userId);
+        } catch (error) {
+            console.error("⚠️ Gagal baca catatan Vexa:", error.message);
+        }
+
         // Kalau pesannya reply, pesan yang di-reply ikut dibaca biar nyambung.
         const replyContext = await getReplyContext(message, botUser.id);
+        const context = [buildMemoryContext(notes), replyContext].filter(Boolean).join("\n\n") || null;
 
         // Mention di pertanyaan (<@id>) diganti nama biar AI tau siapa yang dimaksud.
-        const { answer } = await ask(cleanContent(prompt, message.channel) + contextNote, { context: replyContext });
+        const { answer } = await ask(cleanContent(prompt, message.channel) + contextNote, {
+            context,
+            systemExtra: memoryRule(autoEnabled)
+        });
 
         if (!answer) return;
 
+        const { text, footer } = rememberFromAnswer({
+            guildId, userId, prompt, answer, autoEnabled, now: message.createdTimestamp
+        });
+
+        if (!text && !footer) return;
+
+        // Tanda 📝 (subtext "-#") harus di awal baris sendiri.
+        const content = text
+            ? `${message.author} ${text}${footer ? `\n${footer}` : ""}`
+            : `${message.author}\n${footer}`;
+
         await safeSend(message.channel, {
-            content: `${message.author} ${answer}`,
+            content,
             allowedMentions: { parse: [] }
         });
 

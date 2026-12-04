@@ -345,6 +345,27 @@ db.exec(`
     ) WITHOUT ROWID;
 `);
 
+// Vexa inget lu: catatan per member dari obrolan mention + saklar
+// pencatatan otomatis (nggak ada baris = nyala).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS ai_memory (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        text TEXT NOT NULL,
+        source TEXT NOT NULL CHECK (source IN ('member', 'vexa')),
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_memory_user ON ai_memory (guild_id, user_id);
+
+    CREATE TABLE IF NOT EXISTS ai_memory_settings (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        auto_enabled INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (guild_id, user_id)
+    ) WITHOUT ROWID;
+`);
+
 // Migrasi: streak daily terpanjang. Diisi dari streak yang ada sekarang,
 // soalnya streak itu beneran pernah kejadian walaupun udah putus.
 // Cuma jalan sekali (kolomnya dicek dulu).

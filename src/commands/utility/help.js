@@ -54,6 +54,7 @@ const CONTENT = {
                 lines: [
                     "`@Vexa <pertanyaan>` — tanya apa aja ke AI Vexa",
                     "`/ai-status` — cek sisa kuota AI kamu (owner & VIP: ∞)",
+                    "`/vexa-inget` buat liat, hapus, atau matiin catatan Vexa soal kamu",
                     `Kuota: **5 pesan** di <#1571692132496838779> per 24 jam, **2 pesan** di channel lain`,
                     "Kick / ban / mute / role — nggak dilayanin AI, urusan staff"
                 ]
@@ -155,6 +156,7 @@ const CONTENT = {
                 lines: [
                     "`@Vexa <question>` — ask Vexa's AI anything",
                     "`/ai-status` — check your AI quota (owner & VIP: ∞)",
+                    "`/vexa-inget` to see, delete, or turn off Vexa's notes about you",
                     `Quota: **5 messages** in <#1571692132496838779> per 24h, **2 messages** elsewhere`,
                     "Kick / ban / mute / roles — AI won't do those, ask staff"
                 ]
